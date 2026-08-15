@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-navy antialiased;
+  }
+
+  /* Tabular figures everywhere a number is read as data rather than as prose.
+     Scores, variances, kilograms and timestamps all sit in columns that a
+     reader compares vertically; proportional digits make 11,015 and 10,980
+     different widths and the comparison stops working. Applied globally here
+     so no page has to remember it. */
+  table,
+  th,
+  td,
+  time,
+  output,
+  meter,
+  progress,
+  .num,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+}
