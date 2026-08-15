@@ -4,18 +4,21 @@ The memo is an f-string template. It is not AI-generated and no test here
 should ever be read as implying that it is — "template now, LLM later" is a
 declared scoping decision.
 
-The first sentence is asserted byte-for-byte against docs/contract/case_detail.json.
+The #4521 memo is asserted byte-for-byte against docs/contract/case_detail.json,
+and the expected string is READ FROM that file rather than copied into this
+module — the contract and the engine output cannot drift apart without this
+test failing.
 """
+
+import json
+from pathlib import Path
 
 from app.engine.memo import build_memo
 from app.engine.reconcile import reconcile
 from app.engine.score import compute
 
-CONTRACT_SENTENCE = (
-    "Shop #4521 flagged HIGH (87/100): weighing shortfall of 8.2% against a 5% "
-    "tolerance, a 61-hour delivery gap against a 48-hour limit, and a 3.4 km "
-    "route deviation."
-)
+CONTRACT_PATH = Path(__file__).resolve().parents[2] / "docs" / "contract" / "case_detail.json"
+CONTRACT = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
 
 
 def _result(raw, rulebook):
@@ -23,8 +26,8 @@ def _result(raw, rulebook):
     return compute(features, rulebook, raw["complaints_in_window"])
 
 
-def test_4521_memo_opens_with_the_contract_sentence(raw_4521, rulebook):
-    assert _result(raw_4521, rulebook)["memo"].startswith(CONTRACT_SENTENCE)
+def test_4521_memo_matches_the_frozen_contract_exactly(raw_4521, rulebook):
+    assert _result(raw_4521, rulebook)["memo"] == CONTRACT["memo"]
 
 
 def test_4521_memo_records_the_corroborating_complaints(raw_4521, rulebook):

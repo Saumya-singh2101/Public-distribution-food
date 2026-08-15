@@ -185,8 +185,8 @@ class Case(Base):
     # Worst hop from locate_gap(): dispatch_to_receipt | receipt_to_counter |
     # allocation_to_dispatch.
     gap_hop: Mapped[str | None] = mapped_column(String(32))
-    # Share of rule weight we were actually able to evaluate. Skipped rules
-    # pull this down; they never count as passed.
+    # Share of rules we were able to evaluate (rule-count based, not
+    # weight-based). Skipped rules pull this down; they never count as passed.
     coverage_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
 
     # Which rulebook produced this score — a case must stay re-derivable after
