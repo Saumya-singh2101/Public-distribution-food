@@ -1,0 +1,20 @@
+{
+  "case_id": "C-0041",
+  "shop": { "id": "4521", "name": "FPS Sitapur-12", "block": "Sitapur", "lat": 27.57, "lng": 80.68 },
+  "score": 87,
+  "severity": "HIGH",
+  "status": "OPEN",
+  "opened_at": "2026-08-14T09:12:00",
+  "cycle": { "allocated_kg": 12000, "dispatched_kg": 12000, "weighed_kg": 11015, "dispensed_kg": 10980, "variance_dispatch_to_receipt": -8.21, "variance_receipt_to_counter": -0.32 },
+  "gap_hop": "dispatch_to_receipt",
+  "coverage_pct": 100,
+  "rulebook_version": "1.0.0",
+  "rule_hits": [
+    { "rule_id": "weighing_variance", "label": "Weighing shortfall beyond tolerance", "raw_value": "-8.21%", "threshold": "-5.0%", "contribution": 30, "severity": "high", "status": "fired" },
+    { "rule_id": "delivery_gap", "label": "Delivery-to-dispatch gap exceeded", "raw_value": "61 hrs", "threshold": "48 hrs", "contribution": 25, "severity": "high", "status": "fired" },
+    { "rule_id": "gps_deviation", "label": "Vehicle deviated from registered route", "raw_value": "3.4 km", "threshold": "2.0 km", "contribution": 22, "severity": "high", "status": "fired" }
+  ],
+  "complaint_bonus": { "count": 7, "window_days": 14, "contribution": 10 },
+  "statistical": { "z_score": 3.1, "confirms": true },
+  "memo": "Shop #4521 flagged HIGH (87/100): weighing shortfall of 8.2% against a 5% tolerance, a 61-hour delivery gap against a 48-hour limit, and a 3.4 km route deviation."
+}
