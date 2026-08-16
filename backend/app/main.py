@@ -1,7 +1,8 @@
 """FastAPI application entrypoint.
 
-Stage 1 (this session): app, CORS, /health. Routers are stubs and are not
-registered yet — they get wired here as each feature lands.
+App, CORS, /health, and the three routers. Every route lives under /api; the
+prefix is applied here rather than repeated in each router so the contract in
+PROJECT-BRIEF.md has exactly one place it can drift from.
 """
 
 from fastapi import FastAPI
@@ -9,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401  (import registers tables on Base.metadata)
 from .db import Base, engine
+from .routers import audit, cases, rulebook
 
 app = FastAPI(
     title="LEAKPROOF",
@@ -35,8 +37,6 @@ def health():
     return {"status": "ok", "service": "leakproof", "version": app.version}
 
 
-# TODO Stage 2+: register routers as their features land.
-#   from .routers import cases, audit, rulebook
-#   app.include_router(cases.router,    prefix="/api")
-#   app.include_router(rulebook.router, prefix="/api")
-#   app.include_router(audit.router,    prefix="/api")
+app.include_router(cases.router, prefix="/api")
+app.include_router(rulebook.router, prefix="/api")
+app.include_router(audit.router, prefix="/api")

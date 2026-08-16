@@ -1,11 +1,24 @@
-"""Rulebook endpoint — F2 surface. Stage 2.
+"""Rulebook endpoint — F2 surface.
 
-STUB: no routes yet. Registered in main.py once the engine lands.
+Reads through engine/rulebook.load() at request time, so an officer editing
+rules.yaml sees the change on the next refresh without a restart and without a
+code change. That is the feature, not a convenience: the thresholds belong to
+the district supply office.
 
-Will serve:
-  GET /api/rulebook    parsed rules.yaml plus version and updated_by,
-                       rendered as-is on the Rulebook screen.
-
-Reads through engine/rulebook.load() at request time so an edit to
-rules.yaml shows up without a restart.
+The parsed YAML is returned as-is rather than through a response model. A
+response model would pin the rulebook's shape in Python, which is exactly the
+coupling this feature exists to avoid — add a field to the YAML and it should
+reach the screen on its own.
 """
+
+from fastapi import APIRouter
+
+from ..engine.rulebook import load
+
+router = APIRouter(prefix="/rulebook", tags=["rulebook"])
+
+
+@router.get("")
+def get_rulebook():
+    """The rulebook in force: version, updated_by, severity bands and rules."""
+    return load()

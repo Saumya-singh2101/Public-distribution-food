@@ -79,6 +79,25 @@ class ComplaintBonus(BaseModel):
     contribution: int
 
 
+class ComplaintOut(BaseModel):
+    """One grievance matched into the case's window by F4.
+
+    Added to the contract alongside the same key in case_detail.json — the two
+    moved together. PROJECT-BRIEF describes GET /api/cases/{case_id} as
+    "case + trace + linked complaints", and the original contract file simply
+    had no field for the third of those.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    filed_at: datetime
+    source: str
+    category: str
+    text: str
+    status: str
+
+
 class Statistical(BaseModel):
     """Confirming badge only. `confirms` never moves the score."""
 
@@ -111,6 +130,9 @@ class CaseDetail(BaseModel):
     rulebook_version: str
     rule_hits: list[RuleHitOut]
     complaint_bonus: ComplaintBonus
+    # The complaints the bonus was counted from, so the officer can read the
+    # grievances rather than take the count on trust.
+    complaints: list[ComplaintOut] = []
     statistical: Statistical
     # engine/memo.py f-string template output. Not AI-generated.
     memo: str
@@ -129,3 +151,48 @@ class CaseListItem(BaseModel):
     opened_at: datetime
     gap_hop: GapHop | None = None
     coverage_pct: int
+
+
+# ---------------------------------------------------------------------------
+# Operational shapes. NOT part of the frozen case-detail contract: these carry
+# requests and the trail, and docs/contract/case_detail.json says nothing about
+# them, so they are free to change without invariant 8 applying.
+# ---------------------------------------------------------------------------
+
+
+class NoteIn(BaseModel):
+    """POST /api/cases/{case_id}/notes — an inspector's field note.
+
+    There is no notes table. A note IS an audit event: writing it anywhere else
+    would create a second place the case's history lives.
+    """
+
+    text: str
+    actor_role: str = "inspector"
+
+
+class AuditEventOut(BaseModel):
+    """One row of the append-only trail."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    case_id: str
+    event_type: str
+    actor_role: str
+    # Decoded from the stored JSON text so the client does not parse twice.
+    payload: dict | None = None
+    rulebook_version: str | None = None
+    created_at: datetime
+
+
+class RecomputeOut(BaseModel):
+    """POST /api/cases/{case_id}/recompute — stored vs freshly re-derived.
+
+    `identical` is the claim being made: the same inputs and the same rulebook
+    still produce the same score. A false here is a finding, not an error.
+    """
+
+    stored: dict
+    recomputed: dict
+    identical: bool

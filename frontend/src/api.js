@@ -4,9 +4,11 @@
 
 import caseDetail from '@contract/case_detail.json'
 
-// Stage 2: the engine does not exist yet, so we build against the frozen
-// contract. Flip to false once /api/cases/{id} answers for real.
-export const USE_MOCK = true
+// The engine, the routers and the derivation path all exist now, so the app
+// reads the real backend. The mock path is kept, not deleted: it is the only
+// way to open the UI when the API is down, and docs/contract/case_detail.json
+// is still the shape both sides are held to.
+export const USE_MOCK = false
 
 const API_BASE = 'http://localhost:8000'
 

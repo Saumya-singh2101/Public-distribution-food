@@ -47,6 +47,12 @@ F6 Reproducibility on append-only trail— engine/audit.py
 Deliberately excluded: statistical z-score as a scoring input (badge only),
 inspector map optimisation, anything beneficiary-facing, LLM memo generation.
 
+The z-score badge is computed in routers/cases.py at case-open time: each
+shop's worst hop variance against the mean and population SD of all 60 shops'
+worst hops, confirming at z >= 2.0. #4521 sits at z 1.66, so its badge reads
+"does not confirm" — an honest result, not a tuned one. engine/score.py never
+reads it; the score is fired weights plus the complaint bonus and nothing else.
+
 ## Scoring
 Weights live in rules.yaml, loaded at runtime.
 
@@ -96,6 +102,37 @@ gap_hop                 dispatch_to_    dispatch_to_       receipt_to_
 
 Between them: gap localisation at two hops, a skipped rule, coverage
 reduction, bonus firing, bonus not firing, and all three row states.
+
+### #4521 is not the only 87 — correction, Stage 4
+
+An earlier draft of this brief said no generated shop reaches #4521's
+combination. Under seed 4521 that is false. Three generated shops fire the same
+30 + 25 + 22 + 10 and land on exactly 87:
+
+  #4910 FPS Hargaon-36 (4 complaints) · #4219 FPS Laharpur-3 (3) ·
+  #4458 FPS Mahmudabad-40 (3)
+
+This is not a bug in the fixtures. The `transport` archetype in seed.py draws a
+receipt variance in (-9.0, -5.2), a delivery gap in (49, 72) and a GPS deviation
+in (2.1, 4.5) — all three thresholds — and 3 or more complaints then adds the
+bonus. 87 is simply the ceiling of that archetype, and four of sixty shops
+reaching it is realistic rather than embarrassing.
+
+seed.py is NOT to be adjusted to remove them: random.seed(4521) is an invariant,
+and changing the archetype bounds would move all 57 generated shops.
+
+Ties are therefore broken in the ranked list, not in the score:
+
+  ORDER BY score DESC, complaint_count DESC, coverage_pct DESC, case_id
+
+Corroborating complaints first — among cases the rulebook scores equally, the
+one the public has already complained about seven times is the one to send an
+inspector to. Coverage second: between two equally-complained cases, prefer the
+one we could evaluate more fully. #4521 has 7 complaints against 4, 3 and 3, so
+it holds the top of the list on the tie-break rather than on a special case.
+
+If asked on stage, the honest answer is "four shops hit 87; the demo case leads
+because it has the most corroboration", not "only one shop can score 87".
 
 ## API contract — frozen at hour 2
 GET  /api/cases?severity=&district=   ranked case list

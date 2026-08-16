@@ -15,8 +15,12 @@ from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
+from app.db import Base
 from app.engine import rulebook as rulebook_mod
+from app.models import Complaint, Shop
 
 # Case open time, and the anchor every complaint window is measured back from
 # (docs/contract/fixtures.md).
@@ -152,3 +156,60 @@ def raw_4102():
 @pytest.fixture
 def raw_4788():
     return RAW_4788
+
+
+# --- A throwaway database, not backend/leakproof.db --------------------------
+#
+# In-memory and rebuilt per test: the committed SQLite file is the demo's
+# evidence, and a test suite that writes to it would leave the demo in a state
+# nobody chose. Complaint timings mirror seed.py — some inside the window, some
+# deliberately outside it, so a window check that silently matches everything
+# fails a test instead of passing quietly.
+
+COMPLAINTS_IN_WINDOW = {"4521": 7, "4102": 2, "4788": 6}
+COMPLAINTS_OUTSIDE_WINDOW = {"4521": 2, "4102": 1, "4788": 0}
+
+
+@pytest.fixture
+def db():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, future=True)
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine, autoflush=False, future=True)()
+
+    for raw in (RAW_4521, RAW_4102, RAW_4788):
+        shop = raw["shop"]
+        session.add(
+            Shop(
+                id=shop.id,
+                name=shop.name,
+                block=shop.block,
+                district=shop.district,
+                lat=shop.lat,
+                lng=shop.lng,
+                ration_cards=shop.ration_cards,
+                opens_hour=shop.opens_hour,
+                closes_hour=shop.closes_hour,
+                dealer_name=shop.dealer_name,
+            )
+        )
+        for n in range(COMPLAINTS_IN_WINDOW[shop.id]):
+            session.add(_complaint(shop.id, CASE_OPENED_AT - timedelta(days=n % 13, hours=1)))
+        for n in range(COMPLAINTS_OUTSIDE_WINDOW[shop.id]):
+            # 20+ days back: outside any 14-day window, by a wide margin.
+            session.add(_complaint(shop.id, CASE_OPENED_AT - timedelta(days=20 + n * 10)))
+
+    session.commit()
+    yield session
+    session.close()
+
+
+def _complaint(shop_id, filed_at):
+    return Complaint(
+        shop_id=shop_id,
+        filed_at=filed_at,
+        source="portal",
+        category="short_weight",
+        text="Received less than the entitled quantity.",
+        status="open",
+        linked_case_id=None,
+    )
