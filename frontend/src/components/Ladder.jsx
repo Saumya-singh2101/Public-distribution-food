@@ -1,4 +1,5 @@
 import { formatKg, formatPct } from '../severity.js'
+import { CARD, COLUMN_HEAD } from '../ui.js'
 
 // The four-hop reconciliation ladder — the core insight on one line:
 // allocated -> dispatched -> weighed -> dispensed, with what was lost between
@@ -38,8 +39,8 @@ function Node({ stage, value }) {
   const missing = value === null || value === undefined
 
   return (
-    <div className="min-w-[128px] flex-1 rounded border border-navy/10 bg-white p-4 shadow-card">
-      <p className="text-xs uppercase tracking-wide text-navy/50">{stage.label}</p>
+    <div className={`${CARD} min-w-[128px] flex-1 p-4`}>
+      <p className={COLUMN_HEAD}>{stage.label}</p>
       {missing ? (
         // F5 on the ladder itself: a rung we have no reading for shows as
         // unreported, never as zero.

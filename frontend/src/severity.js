@@ -17,6 +17,43 @@ export const SEVERITY_TEXT = {
   LOW: 'text-green',
 }
 
+// The rulebook stores a rule's own severity in lower case ("high"), while a
+// case's band is upper case ("HIGH"). Same three colours, two vocabularies —
+// mapped separately rather than case-folded at the call site, so a page never
+// has to know which spelling it is holding.
+export const RULE_SEVERITY_BORDER = {
+  high: 'border-l-coral',
+  medium: 'border-l-gold',
+  low: 'border-l-green',
+}
+
+export const RULE_SEVERITY_TEXT = {
+  high: 'text-coral',
+  medium: 'text-gold',
+  low: 'text-green',
+}
+
+// Rulebook comparisons, written the way an officer reads them rather than the
+// way YAML stores them.
+export const OPERATOR_SYMBOL = {
+  lt: '<',
+  lte: '≤',
+  gt: '>',
+  gte: '≥',
+  eq: '=',
+}
+
+// What a located gap tells an inspector to go and do. Derived from gap_hop,
+// which is the one field on a case that names a place rather than a number.
+export const HOP_ACTION = {
+  allocation_to_dispatch:
+    'Short before it left the depot. Check the dispatch order against the weighbridge slip.',
+  dispatch_to_receipt:
+    'Lost on the transport leg. Check the consignment note, the vehicle log and the route.',
+  receipt_to_counter:
+    'Lost at the counter. Check the stock register against the ePoS dispensing record.',
+}
+
 // The three trace-row states. A skipped rule is greyed and italic — it must
 // never be mistaken for a rule that passed, so it is the one state that
 // changes the type style and not just the colour.

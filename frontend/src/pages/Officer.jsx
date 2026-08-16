@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { apiFetch } from '../api.js'
+import EmptyState, { ErrorState } from '../components/EmptyState.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { LoadingRegion, SkeletonRows } from '../components/Skeleton.jsx'
+import { useApi } from '../hooks/useApi.js'
 import { HOP_LABEL, SEVERITY_BORDER, SEVERITY_TEXT } from '../severity.js'
+import { CARD, COLUMN_HEAD, FIELD, LABEL } from '../ui.js'
 
 // Column template shared by the header and every row, so the two cannot drift.
-const GRID = 'grid grid-cols-[1fr_180px_120px_110px_96px] items-center gap-4'
+// Track widths are multiples of 8, like everything else on the page.
+const GRID = 'grid grid-cols-[1fr_176px_120px_112px_96px] items-center gap-4'
 
 // `score` is null on purpose: the API already returns cases in triage order,
 // and its tie-break reads complaint_count, which this row does not carry.
@@ -25,41 +29,33 @@ function SortHeader({ label, field, sort, onSort, align = 'left' }) {
     <button
       type="button"
       onClick={() => onSort(field)}
-      className={`text-xs uppercase tracking-wide ${align === 'right' ? 'text-right' : 'text-left'} ${
-        active ? 'text-navy font-medium' : 'text-navy/50 hover:text-navy'
+      aria-pressed={active}
+      className={`${COLUMN_HEAD} ${align === 'right' ? 'text-right' : 'text-left'} ${
+        active ? 'text-navy' : 'hover:text-navy'
       }`}
     >
       {label}
-      {/* A caret, not an arrow glyph set: one mark, always in the same slot, so
-          the header does not reflow when the sort changes. */}
-      <span className="ml-1">{active ? '▾' : ''}</span>
+      {/* One mark, always in the same slot, so the header does not reflow when
+          the sort changes. */}
+      <span className="ml-1" aria-hidden="true">
+        {active ? '▾' : ''}
+      </span>
     </button>
   )
 }
 
 export default function Officer() {
-  const [cases, setCases] = useState(null)
-  const [error, setError] = useState(null)
+  const { data: cases, error, loading } = useApi('/api/cases')
   const [district, setDistrict] = useState('All districts')
   const [severity, setSeverity] = useState('All severities')
   const [sort, setSort] = useState('score')
 
-  useEffect(() => {
-    let live = true
-    apiFetch('/api/cases')
-      .then((data) => live && setCases(data))
-      .catch((err) => live && setError(err.message))
-    return () => {
-      live = false
-    }
-  }, [])
-
   // Districts come from the data rather than a hardcoded list: the filter can
   // only ever offer districts that actually have cases behind them.
-  const districts = useMemo(() => {
-    if (!cases) return []
-    return [...new Set(cases.map((c) => c.shop.block))].sort()
-  }, [cases])
+  const districts = useMemo(
+    () => (cases ? [...new Set(cases.map((c) => c.shop.block))].sort() : []),
+    [cases],
+  )
 
   const visible = useMemo(() => {
     if (!cases) return []
@@ -78,10 +74,18 @@ export default function Officer() {
 
       <div className="px-8 py-8">
         <div className="mb-6 flex flex-wrap items-end gap-4">
-          <Filter label="District" value={district} onChange={setDistrict}
-            options={['All districts', ...districts]} />
-          <Filter label="Severity" value={severity} onChange={setSeverity}
-            options={['All severities', 'HIGH', 'MEDIUM', 'LOW']} />
+          <Filter
+            label="District"
+            value={district}
+            onChange={setDistrict}
+            options={['All districts', ...districts]}
+          />
+          <Filter
+            label="Severity"
+            value={severity}
+            onChange={setSeverity}
+            options={['All severities', 'HIGH', 'MEDIUM', 'LOW']}
+          />
           <p className="ml-auto text-sm text-navy/60">
             <span className="num">{visible.length}</span>
             {cases ? ` of ${cases.length} cases` : ' cases'}
@@ -89,22 +93,25 @@ export default function Officer() {
         </div>
 
         {error ? (
-          <Notice>
-            Could not reach the API: {error}. Start the backend with{' '}
-            <code className="text-navy">uvicorn app.main:app --reload --port 8000</code>.
-          </Notice>
+          <ErrorState error={error}>
+            Start the backend with <code>uvicorn app.main:app --reload --port 8000</code>.
+          </ErrorState>
         ) : null}
 
-        {!cases && !error ? <Notice>Loading cases from the API…</Notice> : null}
+        {loading ? (
+          <LoadingRegion label="Loading the ranked case list">
+            <SkeletonRows rows={6} />
+          </LoadingRegion>
+        ) : null}
 
         {cases ? (
           <>
             <div className={`${GRID} border-b border-navy/10 px-4 pb-2`}>
               <SortHeader label="Shop" field="shop" sort={sort} onSort={setSort} />
-              <span className="text-xs uppercase tracking-wide text-navy/50">Gap located at</span>
+              <span className={COLUMN_HEAD}>Gap located at</span>
               <SortHeader label="Coverage" field="coverage" sort={sort} onSort={setSort} />
               <SortHeader label="Score" field="score" sort={sort} onSort={setSort} />
-              <span className="text-xs uppercase tracking-wide text-navy/50">Severity</span>
+              <span className={COLUMN_HEAD}>Severity</span>
             </div>
 
             <ul>
@@ -115,7 +122,9 @@ export default function Officer() {
                     // The left-border IS the severity value. Every row carries
                     // one, so the eye reads the column of colour down the page
                     // before it reads a single number.
-                    className={`${GRID} border-l-4 ${SEVERITY_BORDER[item.severity]} mt-2 rounded border-y border-r border-navy/10 bg-white px-4 py-4 shadow-card transition-colors hover:bg-navy/5`}
+                    className={`${GRID} ${CARD} mt-2 border-l-4 ${
+                      SEVERITY_BORDER[item.severity]
+                    } px-4 py-4 transition-colors hover:bg-navy/5`}
                   >
                     <span>
                       <span className="block font-medium text-navy">{item.shop.name}</span>
@@ -149,7 +158,13 @@ export default function Officer() {
             </ul>
 
             {visible.length === 0 ? (
-              <Notice>No case matches this filter.</Notice>
+              <div className="mt-2">
+                <EmptyState title="No case matches this filter">
+                  {district !== 'All districts' && severity !== 'All severities'
+                    ? `No ${severity} case in ${district}. Widen either filter to see the rest.`
+                    : 'Widen the filter to see the rest of the ranked list.'}
+                </EmptyState>
+              </div>
             ) : null}
           </>
         ) : null}
@@ -161,11 +176,11 @@ export default function Officer() {
 function Filter({ label, value, onChange, options }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs uppercase tracking-wide text-navy/50">{label}</span>
+      <span className={LABEL}>{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded border border-navy/20 bg-white px-4 py-2 text-sm text-navy"
+        className={FIELD}
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -174,16 +189,5 @@ function Filter({ label, value, onChange, options }) {
         ))}
       </select>
     </label>
-  )
-}
-
-// Plain hairline card, never a coloured left-border: a message carries no
-// severity, and spending the severity idiom here would blunt it on the rows
-// that do.
-function Notice({ children }) {
-  return (
-    <p className="mt-4 rounded border border-navy/10 bg-white p-6 text-sm text-navy/60 shadow-card">
-      {children}
-    </p>
   )
 }

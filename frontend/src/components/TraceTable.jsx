@@ -1,4 +1,5 @@
 import { TRACE_ROW } from '../severity.js'
+import { COLUMN_HEAD } from '../ui.js'
 
 // The reasoning trace. Every rule the rulebook holds gets a row, including the
 // ones that passed and the ones we could not evaluate — the trace is a record
@@ -22,11 +23,11 @@ export default function TraceTable({ hits }) {
       </p>
 
       <div className={`${GRID} mt-4 border-b border-navy/10 px-4 pb-2`}>
-        <span className="text-xs uppercase tracking-wide text-navy/50">Rule</span>
-        <span className="text-xs uppercase tracking-wide text-navy/50">Reading</span>
-        <span className="text-xs uppercase tracking-wide text-navy/50">Threshold</span>
-        <span className="text-xs uppercase tracking-wide text-navy/50">Weight</span>
-        <span className="text-xs uppercase tracking-wide text-navy/50">Status</span>
+        <span className={COLUMN_HEAD}>Rule</span>
+        <span className={COLUMN_HEAD}>Reading</span>
+        <span className={COLUMN_HEAD}>Threshold</span>
+        <span className={COLUMN_HEAD}>Weight</span>
+        <span className={COLUMN_HEAD}>Status</span>
       </div>
 
       <ul>
@@ -35,6 +36,11 @@ export default function TraceTable({ hits }) {
           return (
             <li
               key={hit.rule_id}
+              // Not the shared CARD class: CARD sets bg-white, and the skipped
+              // row needs bg-navy/5. Two background utilities of equal
+              // specificity are resolved by stylesheet order, not by the order
+              // written here, so the greyed row would win or lose at random.
+              // Same radius and shadow tokens, background left to the state.
               className={`${GRID} ${state.row} mt-2 rounded border-y border-r border-navy/10 border-l-4 ${state.border} px-4 py-4 shadow-card`}
             >
               <span>

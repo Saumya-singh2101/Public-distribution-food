@@ -46,7 +46,11 @@ export default function TopBar({ role, onRoleChange }) {
           <select
             value={role}
             onChange={(event) => onRoleChange(event.target.value)}
-            className="appearance-none rounded border border-navy/25 bg-bg py-1 pl-2 pr-8 text-sm font-medium text-navy transition-colors hover:border-navy/40 focus:border-navy focus:outline-none"
+            // focus:outline-none has been removed: it was suppressing the
+            // only keyboard affordance on the one control that appears on
+            // every screen. The global :focus-visible rule in index.css draws
+            // the ring now, and no page may cancel it.
+            className="appearance-none rounded border border-navy/25 bg-bg py-1 pl-2 pr-8 text-sm font-medium text-navy transition-colors hover:border-navy/40 focus:border-navy"
           >
             {ROLES.map((option) => (
               <option key={option} value={option}>
