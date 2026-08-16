@@ -9,13 +9,12 @@ out of the same function, because there is no second place a score is made.
 Re-running seed.py drops the cases table, and the next request rebuilds it.
 """
 
-from statistics import mean, pstdev
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..engine import complaints as complaints_engine
+from ..engine import stats
 from ..engine.audit import log, recompute as recompute_case
 from ..engine.reconcile import reconcile
 from ..engine.rulebook import load as load_rulebook
@@ -34,15 +33,11 @@ SCORED_PERIOD = "2026-08"
 # print rather than the one its position would give it.
 PINNED_CASE_IDS = {"4521": "C-0041"}
 
-# A z-score at or beyond this is called "confirming". BADGE ONLY — invariant 5:
-# the statistical layer contributes ZERO to the score and is not consulted by
-# the rulebook. It exists so an officer can see that the shop is an outlier
-# among its peers, not just against a threshold.
-Z_CONFIRMS_AT = 2.0
-
 
 # ---------------------------------------------------------------------------
-# Derivation
+# Derivation. This router orchestrates the engine and assembles responses; the
+# computation lives in engine/ — reconcile (F1), rulebook (F2), score (F3/F5),
+# complaints (F4), stats (badge). Nothing is calculated inline here.
 # ---------------------------------------------------------------------------
 
 
@@ -64,43 +59,6 @@ def _derive(db: Session, shop: Shop, cycle: Cycle, rulebook: dict, anchor):
     features = reconcile(cycle, delivery, txns, shop)
     complaints_count = complaints_engine.link(db, shop.id, anchor=anchor, rulebook=rulebook)
     return features, compute(features, rulebook, complaints_count)
-
-
-def _worst_variance(features: dict):
-    """The variance at the located gap — how much this shop lost at its worst hop."""
-    measured = [
-        v
-        for v in (
-            features.get("variance_dispatch_to_receipt"),
-            features.get("variance_receipt_to_counter"),
-        )
-        if v is not None
-    ]
-    return min(measured) if measured else None
-
-
-def _z_scores(worst_by_shop: dict):
-    """How far each shop's worst hop sits from the district-wide norm.
-
-    Signed so that a WORSE shop scores higher: variances are negative, so the
-    distance is measured as (population mean - this shop), which puts an
-    unusually large shortfall at a positive z.
-
-    Confirming badge only. Nothing here reaches the score.
-    """
-    values = [v for v in worst_by_shop.values() if v is not None]
-    if len(values) < 2:
-        return {shop_id: None for shop_id in worst_by_shop}
-
-    population_mean = mean(values)
-    spread = pstdev(values)
-    if not spread:
-        return {shop_id: None for shop_id in worst_by_shop}
-
-    return {
-        shop_id: (round((population_mean - value) / spread, 2) if value is not None else None)
-        for shop_id, value in worst_by_shop.items()
-    }
 
 
 def _assign_case_ids(shop_ids):
@@ -150,7 +108,9 @@ def ensure_cases(db: Session) -> None:
         features, result = _derive(db, shop, cycle, rulebook, anchor)
         derived.append((shop, cycle, features, result))
 
-    z_by_shop = _z_scores({shop.id: _worst_variance(features) for shop, _, features, _ in derived})
+    z_by_shop = stats.z_scores_from_features(
+        {shop.id: features for shop, _, features, _ in derived}
+    )
     case_ids = _assign_case_ids([shop.id for shop, _, _, _ in derived])
 
     # Pass 2: write.
@@ -175,7 +135,7 @@ def ensure_cases(db: Session) -> None:
                 complaint_window_days=bonus["window_days"],
                 complaint_contribution=bonus["contribution"],
                 z_score=z_score,
-                z_confirms=(z_score is not None and z_score >= Z_CONFIRMS_AT),
+                z_confirms=stats.confirms(z_score),
                 memo=result["memo"],
             )
         )
