@@ -1,8 +1,30 @@
 /** @type {import('tailwindcss').Config} */
 
-// The palette is five colours and no more. Anything that looks like a grey in
-// the UI is navy at an opacity (text-navy/60, border-navy/10) so a screenshot
-// can never contain a sixth hue we did not choose.
+// The five brand colours are locked and unchanged since Stage 0. What the
+// redesign pass adds is the set of text/border/surface tokens that were
+// previously being faked with navy at an opacity (text-navy/60, border-navy/10,
+// bg-navy/5). Those opacity tricks are why the hierarchy read flat: heading
+// colour and paragraph colour were the same hue, so they carried the same
+// weight of importance. See docs/design/REDESIGN-SPEC.md.
+//
+// THE RULE THAT BREAKS MOST OFTEN: navy is for headings and the score-display
+// number ONLY. Body text is `ink`. Meta/captions are `ink-secondary`.
+//
+// TYPE SCALE — the named fontSize keys below carry size, line-height, tracking
+// and weight together, so `text-page-title` is the whole style and there is no
+// way to apply half of it:
+//
+//   text-score-display    48/1.0   serif semibold  navy   (the 87 itself)
+//   text-page-title       28/1.2   serif semibold  navy
+//   text-section-heading  18/1.3   serif semibold  navy
+//   text-body             15/1.5   Inter regular   ink
+//   text-body-secondary   14/1.5   Inter regular   ink-secondary
+//   text-meta-label       12/1.4   Inter medium    ink-secondary, uppercase
+//   text-table-header     12/1.4   Inter medium    ink-secondary, uppercase
+//   text-table-cell       14/1.5   Inter regular   ink, tabular-nums
+//
+// Colour and uppercase are NOT baked into the fontSize keys — Tailwind's
+// fontSize tuple cannot express them — so those stay as companion classes.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
@@ -19,25 +41,60 @@ export default {
       8: '32px',
       12: '48px',
     },
-    // One radius, the same way there is one shadow depth. Cards, controls and
-    // the role switcher all round by 4px so nothing looks borrowed from a
-    // different design system.
+    // One radius, the same way there is one shadow depth. Cards, controls,
+    // tags and the role switcher all round by 4px so nothing looks borrowed
+    // from a different design system.
+    //
+    // `full` is deliberately ABSENT, not merely unused: rounded-full pills are
+    // the badge-soup tell the redesign is correcting, and deleting the token
+    // means `rounded-full` silently produces nothing instead of quietly
+    // working the next time someone reaches for it.
     borderRadius: {
       none: '0px',
       DEFAULT: '4px',
-      full: '9999px',
     },
     colors: {
       transparent: 'transparent',
       current: 'currentColor',
       white: '#FFFFFF',
+
+      // Brand — locked since Stage 0, unchanged.
       bg: '#FAF8F4',
       navy: '#132A47',
       green: '#2E7D5B',
       gold: '#C8952B',
       coral: '#D4573D',
+
+      // Text. Near-black rather than navy, so a paragraph stops competing
+      // with the heading above it.
+      ink: '#14171A',
+      'ink-secondary': '#5B6169',
+      'ink-muted': '#94989E',
+
+      // Borders, warm-toned to sit on the #FAF8F4 ground rather than reading
+      // as a cool grey imported from somewhere else.
+      border: '#DDD9D0',
+      'border-strong': '#C7C2B6',
+
+      // Surfaces. surface-sunk names what was previously bg-navy/5 — the
+      // skipped-row ground and code-like blocks.
+      surface: '#FFFFFF',
+      'surface-sunk': '#F3F0EA',
     },
     extend: {
+      // Named type styles. Extended rather than replaced so the pass can move
+      // page by page without the whole app losing its type at once; the named
+      // keys are what new work should use.
+      fontSize: {
+        'score-display': ['48px', { lineHeight: '1', fontWeight: '600' }],
+        'page-title': ['28px', { lineHeight: '1.2', fontWeight: '600' }],
+        'section-heading': ['18px', { lineHeight: '1.3', fontWeight: '600' }],
+        body: ['15px', { lineHeight: '1.5' }],
+        'body-secondary': ['14px', { lineHeight: '1.5' }],
+        'meta-label': ['12px', { lineHeight: '1.4', letterSpacing: '0.04em', fontWeight: '500' }],
+        'table-header': ['12px', { lineHeight: '1.4', letterSpacing: '0.04em', fontWeight: '500' }],
+        'table-cell': ['14px', { lineHeight: '1.5' }],
+      },
       fontFamily: {
         // Fraunces carries the display voice; Inter carries everything read
         // at body size, including every number in a table.

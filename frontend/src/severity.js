@@ -4,33 +4,22 @@
 // Tailwind classes are written out in full rather than composed at runtime:
 // the JIT scans source text, so a class built as `border-${colour}` would be
 // absent from the stylesheet and the row would silently lose its border.
+//
+// TWO severity patterns exist and they never mix on one element:
+//   (1) coloured left-border on a full data row — SEVERITY_BORDER below,
+//       used by the Officer list, the Inspector list and the case header
+//   (2) the rectangular Tag component — components/Tag.jsx, used for compact
+//       inline status (Rulebook severities, complaint status, note outcomes)
+// Where a row carries the left-border, its severity TEXT is plain ink: the
+// border is already the colour signal, and colouring the word as well would
+// be encoding the same fact twice. There is deliberately no severity-to-text-
+// colour map here any more — a bare coloured word is never the right answer,
+// because colour alone is not a label.
 
 export const SEVERITY_BORDER = {
   HIGH: 'border-l-coral',
   MEDIUM: 'border-l-gold',
   LOW: 'border-l-green',
-}
-
-export const SEVERITY_TEXT = {
-  HIGH: 'text-coral',
-  MEDIUM: 'text-gold',
-  LOW: 'text-green',
-}
-
-// The rulebook stores a rule's own severity in lower case ("high"), while a
-// case's band is upper case ("HIGH"). Same three colours, two vocabularies —
-// mapped separately rather than case-folded at the call site, so a page never
-// has to know which spelling it is holding.
-export const RULE_SEVERITY_BORDER = {
-  high: 'border-l-coral',
-  medium: 'border-l-gold',
-  low: 'border-l-green',
-}
-
-export const RULE_SEVERITY_TEXT = {
-  high: 'text-coral',
-  medium: 'text-gold',
-  low: 'text-green',
 }
 
 // Rulebook comparisons, written the way an officer reads them rather than the
@@ -60,21 +49,21 @@ export const HOP_ACTION = {
 export const TRACE_ROW = {
   fired: {
     border: 'border-l-coral',
-    row: 'bg-white text-navy',
+    row: 'bg-surface text-ink',
     label: 'Fired',
     labelClass: 'text-coral font-medium',
   },
   passed: {
     border: 'border-l-green',
-    row: 'bg-white text-navy/70',
+    row: 'bg-surface text-ink',
     label: 'Passed',
     labelClass: 'text-green',
   },
   skipped: {
-    border: 'border-l-navy/20',
-    row: 'bg-navy/5 text-navy/40 italic',
+    border: 'border-l-border-strong',
+    row: 'bg-surface-sunk text-ink-muted italic',
     label: 'Skipped',
-    labelClass: 'text-navy/40',
+    labelClass: 'text-ink-muted',
   },
 }
 

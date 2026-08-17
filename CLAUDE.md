@@ -84,13 +84,38 @@ Frontend
   cd frontend && npm install && npm run dev     # :5173
 
 ## UI conventions
-Palette : bg #FAF8F4 · navy #132A47 · green #2E7D5B · gold #C8952B · coral #D4573D
-Type    : serif display for headings, Inter for body, tabular-nums on ALL numbers
+
+Reference spec: docs/design/REDESIGN-SPEC.md — read this before any
+styling work. It extends, not replaces, the tokens below.
+
+Brand palette (unchanged, locked since Stage 0):
+  bg #FAF8F4 · navy #132A47 · green #2E7D5B · gold #C8952B · coral #D4573D
+
+Text/surface tokens (added in redesign pass):
+  ink #14171A (body text) · ink-secondary #5B6169 (meta/captions) ·
+  ink-muted #94989E (disabled/skipped) · border #DDD9D0 ·
+  border-strong #C7C2B6 · surface #FFFFFF · surface-sunk #F3F0EA
+
+Rule: navy is for headings and the score-display number ONLY. Body text,
+labels, and captions use ink or ink-secondary. Navy-colored body text is
+the single most common regression — check for it explicitly.
+
+Type    : serif display (headings + score-display) / Inter (everything
+          else), tabular-nums on ALL numeric elements. Full scale in
+          REDESIGN-SPEC.md — six defined sizes, not two.
 Spacing : 8px scale only (4/8/16/24/32/48)
-Severity: coloured left-border on rows, not a badge soup
-Trace rows have three distinct visual states: fired / passed / skipped
-Banned  : gradients, emoji in UI, more than one shadow depth, spinner-only
-          loading states, unstyled 404s
+Radius  : one 4px token everywhere, including tags — no second radius
+Shadow  : one shadow-card token, no second depth
+Severity: TWO valid patterns, do not mix on one element —
+  (1) colored left-border on a full data row (Officer, trace table)
+  (2) rectangular tag — tinted bg, solid-color text, sentence case,
+      ALWAYS with a text label (Rulebook severity, status chips)
+Tables  : numeric columns right-aligned + tabular-nums; every table has a
+          one-line caption; headers are meta-label style (12px uppercase
+          tracked ink-secondary), visually distinct from cells
+Banned  : gradients, rounded-full badges/pills, emoji in UI, more than one
+          shadow depth, more than one border-radius, unstyled browser
+          defaults, spinner-only loading states
 
 ## Honesty rules — these appear on stage, keep the code truthful
 The following are deliberately hardcoded and are declared to judges as

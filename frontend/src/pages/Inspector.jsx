@@ -5,9 +5,21 @@ import { apiFetch } from '../api.js'
 import EmptyState, { ErrorState } from '../components/EmptyState.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { LoadingRegion, SkeletonRows } from '../components/Skeleton.jsx'
+import Tag from '../components/Tag.jsx'
 import { useApi } from '../hooks/useApi.js'
-import { HOP_ACTION, SEVERITY_BORDER, SEVERITY_TEXT } from '../severity.js'
-import { BUTTON, BUTTON_PRIMARY, CARD, FIELD, LABEL } from '../ui.js'
+import { HOP_ACTION, SEVERITY_BORDER } from '../severity.js'
+import {
+  BUTTON,
+  BUTTON_PRIMARY,
+  CAPTION,
+  CARD,
+  CELL,
+  CELL_MUTED,
+  COLUMN_HEAD,
+  FIELD,
+  LABEL,
+  ROW,
+} from '../ui.js'
 
 // The field list. Same data as the Officer screen and the same ranking, read
 // for a different purpose: an officer triages, an inspector drives. So each
@@ -15,6 +27,11 @@ import { BUTTON, BUTTON_PRIMARY, CARD, FIELD, LABEL } from '../ui.js'
 //
 // Routing is score order, not geography — declared as a scoping decision. The
 // page says so rather than implying an optimised route it does not compute.
+
+// Column template shared by the header and every row, so the two cannot drift.
+// Score is right-aligned with tabular figures: a column of figures is read by
+// its last digit, so the last digits have to line up.
+const GRID = 'grid grid-cols-[1fr_96px_96px_144px] items-start gap-4'
 
 const DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 const TIME = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -32,8 +49,7 @@ export default function Inspector() {
   // No client-side re-sort: the API already ranks, and its tie-break reads a
   // field this row does not carry.
   const visible = useMemo(
-    () =>
-      (cases ?? []).filter((c) => district === 'All districts' || c.shop.block === district),
+    () => (cases ?? []).filter((c) => district === 'All districts' || c.shop.block === district),
     [cases, district],
   )
 
@@ -60,11 +76,6 @@ export default function Inspector() {
               ))}
             </select>
           </label>
-
-          <p className="ml-auto text-sm text-navy/60">
-            <span className="num">{visible.length}</span>
-            {cases ? ` of ${cases.length} cases` : ' cases'} · sorted by score, not by distance
-          </p>
         </div>
 
         {error ? (
@@ -79,62 +90,94 @@ export default function Inspector() {
           </LoadingRegion>
         ) : null}
 
-        {cases && visible.length === 0 ? (
-          <EmptyState title={`No cases in ${district}`}>
-            Every case in this district has been closed, or no shop there has been scored for
-            cycle 2026-08. Choose another district to keep working.
-          </EmptyState>
-        ) : null}
+        {cases ? (
+          <>
+            {/* The list's caption. Says what the reader is looking at, how many
+                rows of it there are, and — out loud, not only in the deck —
+                that the order is score, not an optimised route. */}
+            <p className={`${CAPTION} mt-0`}>
+              <span className="num">{visible.length}</span> of{' '}
+              <span className="num">{cases.length}</span> cases, in visit order. Sorted by score,
+              not by distance. Severity is the coloured edge on each row.
+            </p>
 
-        <ul>
-          {visible.map((item) => (
-            <li
-              key={item.case_id}
-              className={`${CARD} mt-2 border-l-4 ${SEVERITY_BORDER[item.severity]} px-4 py-4`}
-            >
-              <div className="flex flex-wrap items-start gap-4">
-                <div className="min-w-[240px] flex-1">
-                  <p className="font-medium text-navy">{item.shop.name}</p>
-                  <p className="text-sm text-navy/60">
-                    Shop #<span className="num">{item.shop.id}</span> · {item.shop.block} ·{' '}
-                    {item.case_id}
-                  </p>
-                  <p className="mt-2 max-w-xl text-sm text-navy/70">
-                    {HOP_ACTION[item.gap_hop] ??
-                      'No hop localised — the ladder readings for this cycle are incomplete.'}
-                  </p>
-                </div>
-
-                <div className="text-right">
-                  <p className="num font-display text-3xl font-semibold text-navy">
-                    {item.score}
-                  </p>
-                  <p className={`text-sm font-medium ${SEVERITY_TEXT[item.severity]}`}>
-                    {item.severity}
-                  </p>
-                </div>
-
-                <div className="flex flex-col items-end gap-2">
-                  <Link to={`/cases/${item.case_id}`} className={BUTTON}>
-                    Open case
-                  </Link>
-                  <button
-                    type="button"
-                    className={BUTTON}
-                    aria-expanded={openCase === item.case_id}
-                    onClick={() =>
-                      setOpenCase(openCase === item.case_id ? null : item.case_id)
-                    }
-                  >
-                    {openCase === item.case_id ? 'Close notes' : 'Field note'}
-                  </button>
-                </div>
+            {visible.length > 0 ? (
+              <div className={`${GRID} mt-4 border-b border-border-strong px-4 pb-2`}>
+                <span className={COLUMN_HEAD}>Shop · what to look at</span>
+                <span className={`${COLUMN_HEAD} text-right`}>Score</span>
+                <span className={COLUMN_HEAD}>Severity</span>
+                <span className={`${COLUMN_HEAD} text-right`}>Actions</span>
               </div>
+            ) : null}
 
-              {openCase === item.case_id ? <Notes caseId={item.case_id} /> : null}
-            </li>
-          ))}
-        </ul>
+            <ul>
+              {visible.map((item) => (
+                <li
+                  key={item.case_id}
+                  // The left-border IS the severity value, the same as the
+                  // Officer list. Because the border already carries the
+                  // colour, the Severity cell below is plain ink — the two
+                  // severity patterns never appear on one element, and a
+                  // coloured word beside a coloured edge would encode the same
+                  // fact twice without adding anything.
+                  className={`${CARD} ${ROW} mt-2 border-l-4 ${SEVERITY_BORDER[item.severity]}`}
+                >
+                  <div className={GRID}>
+                    <div>
+                      <p className="text-body font-medium text-ink">{item.shop.name}</p>
+                      <p className={CELL_MUTED}>
+                        Shop #<span className="num">{item.shop.id}</span> · {item.shop.block} ·{' '}
+                        {item.case_id}
+                      </p>
+                      {/* The reason an inspector is on this page rather than
+                          the Officer one: not the score, but the instruction
+                          the score turns into. Body weight, because it is the
+                          thing being read, not a caption on it. */}
+                      <p className="mt-2 max-w-xl text-body text-ink">
+                        {HOP_ACTION[item.gap_hop] ??
+                          'No hop localised — the ladder readings for this cycle are incomplete.'}
+                      </p>
+                    </div>
+
+                    {/* Ink, not navy. Navy is reserved for headings and the
+                        48px score-display on Case Detail. Weight, serif and
+                        alignment carry the emphasis instead of colour. */}
+                    <p className="num text-right font-display text-section-heading text-ink">
+                      {item.score}
+                    </p>
+
+                    <p className={CELL}>{item.severity}</p>
+
+                    <div className="flex flex-col items-end gap-2">
+                      <Link to={`/cases/${item.case_id}`} className={BUTTON}>
+                        Open case
+                      </Link>
+                      <button
+                        type="button"
+                        className={BUTTON}
+                        aria-expanded={openCase === item.case_id}
+                        onClick={() => setOpenCase(openCase === item.case_id ? null : item.case_id)}
+                      >
+                        {openCase === item.case_id ? 'Close notes' : 'Field note'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {openCase === item.case_id ? <Notes caseId={item.case_id} /> : null}
+                </li>
+              ))}
+            </ul>
+
+            {visible.length === 0 ? (
+              <div className="mt-4">
+                <EmptyState title={`No cases in ${district}`}>
+                  Every case in this district has been closed, or no shop there has been scored for
+                  cycle 2026-08. Choose another district to keep working.
+                </EmptyState>
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </div>
     </article>
   )
@@ -165,17 +208,17 @@ function Notes({ caseId }) {
         body: JSON.stringify({ text: body, actor_role: 'inspector' }),
       })
       setText('')
-      setStatus({ ok: true, message: `Recorded to the audit trail as event #${saved.id}.` })
+      setStatus({ ok: true, detail: `Event #${saved.id} in this case's audit trail.` })
       reload()
     } catch (err) {
-      setStatus({ ok: false, message: `Not recorded: ${err.message}` })
+      setStatus({ ok: false, detail: err.message })
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <div className="mt-4 border-t border-navy/10 pt-4">
+    <div className="mt-4 border-t border-border pt-4">
       <form onSubmit={submit}>
         <label className="block">
           <span className={LABEL}>Field note</span>
@@ -188,39 +231,50 @@ function Notes({ caseId }) {
           />
         </label>
 
-        <div className="mt-2 flex items-center gap-4">
+        <div className="mt-2 flex flex-wrap items-center gap-4">
           <button type="submit" className={BUTTON_PRIMARY} disabled={!text.trim() || saving}>
             {saving ? 'Recording…' : 'Record note'}
           </button>
 
-          {/* aria-live so the confirmation is announced, not just shown. */}
-          <p
-            aria-live="polite"
-            className={`text-sm ${status?.ok ? 'text-green' : 'text-coral'}`}
-          >
-            {status?.message ?? ''}
+          {/* The outcome as a tag plus a sentence, not a coloured sentence:
+              green-vs-coral text alone leaves a colour-blind reader with two
+              identical-looking messages. aria-live so it is announced as well
+              as shown. */}
+          <p aria-live="polite" className="flex items-center gap-2">
+            {status ? (
+              <>
+                <Tag tone={status.ok ? 'closed' : 'high'}>
+                  {status.ok ? 'Recorded' : 'Not recorded'}
+                </Tag>
+                <span className="text-body-secondary text-ink-secondary">{status.detail}</span>
+              </>
+            ) : null}
           </p>
         </div>
       </form>
 
       <div className="mt-4">
+        {/* Every note in this list is a NOTE_ADDED event by construction, and a
+            note has no open/closed state to show — so there is no status here
+            for a tag to carry. Adding one would spend the pattern on a label
+            that is the same on every row. */}
         <p className={LABEL}>
           Notes on this case (<span className="num">{notes.length}</span>)
         </p>
 
         {loading ? (
-          <p className="text-sm text-navy/50">Reading the audit trail…</p>
+          <p className="text-body-secondary text-ink-secondary">Reading the audit trail…</p>
         ) : notes.length === 0 ? (
-          <p className="text-sm text-navy/50">
+          <p className="text-body-secondary text-ink-secondary">
             No notes yet. The first one written here becomes part of this case permanently — the
             trail is append-only, so a note cannot be edited or withdrawn afterwards.
           </p>
         ) : (
           <ul className="space-y-2">
             {notes.map((note) => (
-              <li key={note.id} className="rounded border border-navy/10 bg-bg px-4 py-2">
-                <p className="text-sm text-navy">{note.payload?.text}</p>
-                <p className="mt-1 text-xs text-navy/50">
+              <li key={note.id} className="rounded border border-border bg-surface-sunk px-4 py-2">
+                <p className="text-body text-ink">{note.payload?.text}</p>
+                <p className="mt-1 text-body-secondary text-ink-secondary">
                   {note.actor_role} ·{' '}
                   <time className="num">
                     {DATE.format(new Date(note.created_at))} {TIME.format(new Date(note.created_at))}

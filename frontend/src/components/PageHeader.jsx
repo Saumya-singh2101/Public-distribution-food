@@ -4,10 +4,10 @@
 // so the divider reads as page structure rather than as a box around the title.
 export default function PageHeader({ title, note }) {
   return (
-    <header className="border-b border-navy/10 px-8 py-6">
+    <header className="border-b border-border px-8 py-6">
       <div className="max-w-4xl">
-        <h1 className="font-display text-3xl font-semibold text-navy">{title}</h1>
-        {note ? <p className="mt-2 text-navy/60">{note}</p> : null}
+        <h1 className="font-display text-page-title text-navy">{title}</h1>
+        {note ? <p className="mt-2 max-w-3xl text-body text-ink-secondary">{note}</p> : null}
       </div>
     </header>
   )

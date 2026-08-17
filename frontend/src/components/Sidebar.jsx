@@ -17,7 +17,7 @@ function navClasses({ isActive }) {
   // left-border on a data row: that one encodes a value, this one encodes
   // "you are here". Nothing else in the shell carries a left accent, so the
   // two never appear on the same screen competing for the same reading.
-  const base = 'block border-l-4 py-2 pl-4 pr-4 text-sm transition-colors'
+  const base = 'block border-l-4 py-2 pl-4 pr-4 text-body-secondary transition-colors'
   return isActive
     ? `${base} border-green bg-green/15 font-medium text-white`
     : `${base} border-transparent text-white/60 hover:border-white/20 hover:text-white`
@@ -27,7 +27,9 @@ export default function Sidebar() {
   return (
     <aside className="flex w-sidebar shrink-0 flex-col bg-navy">
       <div className="flex h-topbar items-center px-6">
-        <span className="font-display text-lg font-semibold tracking-wide text-white">
+        {/* section-heading carries its own 600 weight, so font-semibold is not
+            repeated here — the named size token IS the whole style. */}
+        <span className="font-display text-section-heading tracking-wide text-white">
           LEAKPROOF
         </span>
       </div>
@@ -40,7 +42,9 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="mt-auto px-6 py-6 text-xs leading-relaxed text-white/40">
+      {/* meta-label bakes its own 1.4 line-height, so leading-relaxed is gone
+          rather than overriding half the token. */}
+      <div className="mt-auto px-6 py-6 text-meta-label text-white/40">
         Synthetic data, seed 4521.
         <br />
         Demo build — not a system of record.

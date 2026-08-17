@@ -10,7 +10,7 @@ import { CARD } from '../ui.js'
 // and a shimmer would introduce a sixth.
 
 function Bar({ width = 'w-full', className = '' }) {
-  return <div className={`h-4 rounded bg-navy/10 ${width} ${className}`} aria-hidden="true" />
+  return <div className={`h-4 rounded bg-border ${width} ${className}`} aria-hidden="true" />
 }
 
 // Mirrors the shape of a case row: title over subtitle on the left, short
@@ -19,7 +19,7 @@ export function SkeletonRows({ rows = 5 }) {
   return (
     <ul className="animate-pulse" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => (
-        <li key={index} className={`${CARD} mt-2 flex items-center gap-4 border-l-4 border-l-navy/10 px-4 py-4`}>
+        <li key={index} className={`${CARD} mt-2 flex items-center gap-4 border-l-4 border-l-border px-4 py-4`}>
           <div className="flex-1 space-y-2">
             <Bar width="w-48" />
             <Bar width="w-32" className="h-2" />

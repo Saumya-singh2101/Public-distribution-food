@@ -5,11 +5,13 @@ import EmptyState, { ErrorState } from '../components/EmptyState.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { LoadingRegion, SkeletonRows } from '../components/Skeleton.jsx'
 import { useApi } from '../hooks/useApi.js'
-import { HOP_LABEL, SEVERITY_BORDER, SEVERITY_TEXT } from '../severity.js'
-import { CARD, COLUMN_HEAD, FIELD, LABEL } from '../ui.js'
+import { HOP_LABEL, SEVERITY_BORDER } from '../severity.js'
+import { CAPTION, CARD, CELL, CELL_MUTED, COLUMN_HEAD, FIELD, LABEL, ROW } from '../ui.js'
 
 // Column template shared by the header and every row, so the two cannot drift.
-// Track widths are multiples of 8, like everything else on the page.
+// Track widths are multiples of 8. The two numeric columns are the narrow ones
+// on the right, and both are right-aligned — a column of figures is read by
+// its last digit, so the last digits have to line up.
 const GRID = 'grid grid-cols-[1fr_176px_120px_112px_96px] items-center gap-4'
 
 // `score` is null on purpose: the API already returns cases in triage order,
@@ -31,7 +33,7 @@ function SortHeader({ label, field, sort, onSort, align = 'left' }) {
       onClick={() => onSort(field)}
       aria-pressed={active}
       className={`${COLUMN_HEAD} ${align === 'right' ? 'text-right' : 'text-left'} ${
-        active ? 'text-navy' : 'hover:text-navy'
+        active ? 'text-ink' : 'hover:text-ink'
       }`}
     >
       {label}
@@ -86,10 +88,6 @@ export default function Officer() {
             onChange={setSeverity}
             options={['All severities', 'HIGH', 'MEDIUM', 'LOW']}
           />
-          <p className="ml-auto text-sm text-navy/60">
-            <span className="num">{visible.length}</span>
-            {cases ? ` of ${cases.length} cases` : ' cases'}
-          </p>
         </div>
 
         {error ? (
@@ -106,11 +104,25 @@ export default function Officer() {
 
         {cases ? (
           <>
-            <div className={`${GRID} border-b border-navy/10 px-4 pb-2`}>
+            {/* The table's caption. States in plain language what the reader is
+                looking at and how many rows of it there are. */}
+            <p className={`${CAPTION} mt-0`}>
+              <span className="num">{visible.length}</span> of{' '}
+              <span className="num">{cases.length}</span> shops, ranked by evidence. Severity is
+              the coloured edge on each row.
+            </p>
+
+            <div className={`${GRID} mt-4 border-b border-border-strong px-4 pb-2`}>
               <SortHeader label="Shop" field="shop" sort={sort} onSort={setSort} />
               <span className={COLUMN_HEAD}>Gap located at</span>
-              <SortHeader label="Coverage" field="coverage" sort={sort} onSort={setSort} />
-              <SortHeader label="Score" field="score" sort={sort} onSort={setSort} />
+              <SortHeader
+                label="Coverage"
+                field="coverage"
+                sort={sort}
+                onSort={setSort}
+                align="right"
+              />
+              <SortHeader label="Score" field="score" sort={sort} onSort={setSort} align="right" />
               <span className={COLUMN_HEAD}>Severity</span>
             </div>
 
@@ -121,37 +133,47 @@ export default function Officer() {
                     to={`/cases/${item.case_id}`}
                     // The left-border IS the severity value. Every row carries
                     // one, so the eye reads the column of colour down the page
-                    // before it reads a single number.
-                    className={`${GRID} ${CARD} mt-2 border-l-4 ${
+                    // before it reads a single number. Because the border
+                    // already carries the colour, the Severity cell below is
+                    // plain ink — encoding the same fact twice would spend the
+                    // signal without adding anything.
+                    className={`${GRID} ${CARD} ${ROW} mt-2 border-l-4 ${
                       SEVERITY_BORDER[item.severity]
-                    } px-4 py-4 transition-colors hover:bg-navy/5`}
+                    } transition-colors hover:bg-surface-sunk`}
                   >
                     <span>
-                      <span className="block font-medium text-navy">{item.shop.name}</span>
-                      <span className="block text-sm text-navy/60">
+                      <span className="block text-body font-medium text-ink">
+                        {item.shop.name}
+                      </span>
+                      <span className={`block ${CELL_MUTED}`}>
                         Shop #<span className="num">{item.shop.id}</span> · {item.shop.block} ·{' '}
                         {item.case_id}
                       </span>
                     </span>
 
-                    <span className="text-sm text-navy/70">
+                    <span className={CELL_MUTED}>
                       {HOP_LABEL[item.gap_hop] ?? 'Not localised'}
                     </span>
 
-                    <span className="num text-sm text-navy/70">
+                    <span className="num text-right text-table-cell text-ink">
                       {item.coverage_pct}%
                       {item.coverage_pct < 100 ? (
-                        <span className="block text-xs text-navy/40">partial signal</span>
+                        <span className="block text-meta-label text-ink-muted">
+                          partial signal
+                        </span>
                       ) : null}
                     </span>
 
-                    <span className="num font-display text-2xl font-semibold text-navy">
+                    {/* Ink, not navy. Navy is reserved for headings and the
+                        48px score-display on Case Detail, with no exceptions —
+                        a list of sixty scores is table data, however much it
+                        is the point of the row. Weight, serif and alignment
+                        carry the emphasis instead of colour. */}
+                    <span className="num text-right font-display text-section-heading text-ink">
                       {item.score}
                     </span>
 
-                    <span className={`text-sm font-medium ${SEVERITY_TEXT[item.severity]}`}>
-                      {item.severity}
-                    </span>
+                    <span className={CELL}>{item.severity}</span>
                   </Link>
                 </li>
               ))}
@@ -177,11 +199,7 @@ function Filter({ label, value, onChange, options }) {
   return (
     <label className="block">
       <span className={LABEL}>{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={FIELD}
-      >
+      <select value={value} onChange={(event) => onChange(event.target.value)} className={FIELD}>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}

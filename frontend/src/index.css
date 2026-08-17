@@ -3,8 +3,14 @@
 @tailwind utilities;
 
 @layer base {
+  /* The app's inherited text colour is ink, NOT navy. This one line is the
+     checklist's first rule made structural: anything that forgets to set a
+     colour now falls back to body text instead of to heading colour, so a
+     missed class reads as a small mistake rather than as another navy
+     paragraph flattening the hierarchy. Navy is applied deliberately, per
+     heading, and never inherited. */
   body {
-    @apply bg-bg font-sans text-navy antialiased;
+    @apply bg-bg font-sans text-ink antialiased;
   }
 
   /* One focus ring, defined once, for every focusable thing in the app —

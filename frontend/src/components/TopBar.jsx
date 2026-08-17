@@ -5,7 +5,7 @@ export const ROLES = ['Officer', 'Inspector', 'Auditor']
 function Chevron() {
   return (
     <svg
-      className="pointer-events-none absolute right-2 top-2 h-4 w-4 text-navy/50"
+      className="pointer-events-none absolute right-2 top-2 h-4 w-4 text-ink-secondary"
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
@@ -24,18 +24,18 @@ function Chevron() {
 // so out loud rather than implying a permission model that is not there.
 export default function TopBar({ role, onRoleChange }) {
   return (
-    <header className="flex h-topbar shrink-0 items-center justify-between border-b border-navy/10 bg-white px-8">
+    <header className="flex h-topbar shrink-0 items-center justify-between border-b border-border bg-surface px-8">
       {/* Secondary navigation context, not body copy: small caps, tracked out,
           and muted so it sits behind the page title in the reading order. */}
       <nav
         aria-label="Context"
-        className="text-xs font-medium uppercase tracking-wider text-navy/50"
+        className="text-meta-label uppercase text-ink-secondary"
       >
         Public Distribution System · Uttar Pradesh · cycle 2026-08
       </nav>
 
       <label className="flex items-center gap-2">
-        <span className="text-xs font-medium uppercase tracking-wider text-navy/50">
+        <span className="text-meta-label uppercase text-ink-secondary">
           Viewing as
         </span>
 
@@ -50,7 +50,7 @@ export default function TopBar({ role, onRoleChange }) {
             // only keyboard affordance on the one control that appears on
             // every screen. The global :focus-visible rule in index.css draws
             // the ring now, and no page may cancel it.
-            className="appearance-none rounded border border-navy/25 bg-bg py-1 pl-2 pr-8 text-sm font-medium text-navy transition-colors hover:border-navy/40 focus:border-navy"
+            className="appearance-none rounded border border-border-strong bg-surface py-1 pl-2 pr-8 text-body-secondary font-medium text-ink transition-colors hover:border-ink-secondary"
           >
             {ROLES.map((option) => (
               <option key={option} value={option}>

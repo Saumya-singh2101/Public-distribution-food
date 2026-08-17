@@ -10,8 +10,8 @@ import { CARD } from '../ui.js'
 export default function EmptyState({ title, children }) {
   return (
     <div className={`${CARD} p-6`}>
-      <p className="font-medium text-navy">{title}</p>
-      {children ? <p className="mt-1 text-sm text-navy/60">{children}</p> : null}
+      <p className="text-body font-medium text-ink">{title}</p>
+      {children ? <p className="mt-1 text-body-secondary text-ink-secondary">{children}</p> : null}
     </div>
   )
 }
@@ -25,8 +25,8 @@ export function ErrorState({ error, children }) {
   return (
     <div className={`${CARD} p-6`}>
       <p className="font-medium text-coral">Could not load this from the API</p>
-      <p className="mt-1 text-sm text-navy/60">{error}</p>
-      {children ? <p className="mt-2 text-sm text-navy/60">{children}</p> : null}
+      <p className="mt-1 text-body-secondary text-ink-secondary">{error}</p>
+      {children ? <p className="mt-2 text-body-secondary text-ink-secondary">{children}</p> : null}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { formatKg, formatPct } from '../severity.js'
-import { CARD, COLUMN_HEAD } from '../ui.js'
+import { CAPTION, CARD, COLUMN_HEAD } from '../ui.js'
 
 // The four-hop reconciliation ladder — the core insight on one line:
 // allocated -> dispatched -> weighed -> dispensed, with what was lost between
@@ -8,6 +8,11 @@ import { CARD, COLUMN_HEAD } from '../ui.js'
 // Deliberately not a table. A table invites reading four independent numbers;
 // the point is that these are four readings of the SAME grain, and the story
 // is the drop between them. Nodes and connectors say that; rows do not.
+//
+// The kg figures are ink, not navy: they are data, and navy is reserved for
+// headings and the score-display. The only colour on the ladder is coral on
+// the one connector where the grain actually went — colour as signal, spent
+// once.
 
 const STAGES = [
   { key: 'allocated_kg', label: 'Allocated', source: 'Government allocation order' },
@@ -44,13 +49,18 @@ function Node({ stage, value }) {
       {missing ? (
         // F5 on the ladder itself: a rung we have no reading for shows as
         // unreported, never as zero.
-        <p className="mt-1 font-display text-xl italic text-navy/40">not reported</p>
+        <p className="mt-1 font-display text-section-heading italic text-ink-muted">
+          not reported
+        </p>
       ) : (
-        <p className="num mt-1 font-display text-xl font-semibold text-navy">
-          {formatKg(value)} <span className="text-sm font-normal text-navy/50">kg</span>
+        <p className="num mt-1 font-display text-section-heading text-ink">
+          {formatKg(value)} <span className="text-body-secondary text-ink-secondary">kg</span>
         </p>
       )}
-      <p className="mt-2 text-xs leading-relaxed text-navy/40">{stage.source}</p>
+      {/* The instrument each reading came from. Sits at meta size but in
+          sentence case, not tracked caps — it is a source note, not a column
+          label. */}
+      <p className="mt-2 text-body-secondary text-ink-secondary">{stage.source}</p>
     </div>
   )
 }
@@ -66,22 +76,20 @@ function Connector({ hop, cycle, located }) {
   const deltaKg = measurable ? to - from : null
   const pct = hop.variance ? cycle[hop.variance] : measurable ? ((to - from) / from) * 100 : null
 
-  const tone = located ? 'text-coral' : 'text-navy/60'
-  const rule = located ? 'bg-coral' : 'bg-navy/15'
+  const tone = located ? 'text-coral' : 'text-ink-secondary'
+  const rule = located ? 'bg-coral' : 'bg-border-strong'
 
   return (
     <div className="flex min-w-[112px] shrink-0 flex-col items-center justify-center px-2">
-      <p className={`num text-sm font-medium ${tone}`}>
+      <p className={`num text-body-secondary font-medium ${tone}`}>
         {measurable ? `${deltaKg > 0 ? '+' : ''}${formatKg(deltaKg)} kg` : '—'}
       </p>
       <div className={`my-1 h-px w-full ${rule}`} />
-      <p className={`num text-xs ${tone}`}>
+      <p className={`num text-body-secondary ${tone}`}>
         {pct === null || pct === undefined ? 'not measurable' : formatPct(pct)}
       </p>
       {located ? (
-        <p className="mt-1 text-center text-xs font-medium uppercase tracking-wide text-coral">
-          gap located
-        </p>
+        <p className="mt-1 text-center text-meta-label uppercase text-coral">gap located</p>
       ) : null}
     </div>
   )
@@ -90,9 +98,10 @@ function Connector({ hop, cycle, located }) {
 export default function Ladder({ cycle, gapHop }) {
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold text-navy">Reconciliation ladder</h2>
-      <p className="mt-1 text-sm text-navy/60">
-        Four readings of the same consignment. The gap is where they stop agreeing.
+      <h2 className="font-display text-section-heading text-navy">Reconciliation ladder</h2>
+      <p className={CAPTION}>
+        Four readings of the same consignment, from allocation order to counter. The gap is where
+        they stop agreeing.
       </p>
 
       {/* Scrolls rather than wraps: a ladder that wraps stops reading as a
